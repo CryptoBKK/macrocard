@@ -500,10 +500,27 @@ String savedSsid()
     return s;
 }
 
-// Shows a message and waits: Enter = yes, Fn+` = no.
+// Waits until no key has been down for quietMs (gives up after maxMs). The
+// key scan can report a held key as released and pressed again, so ignoring
+// the keys held at the start is not enough.
+void waitKeysReleased(uint32_t quietMs = 150, uint32_t maxMs = 3000)
+{
+    uint32_t start = millis(), quietSince = millis();
+    while (millis() - start < maxMs) {
+        M5Cardputer.update();
+        if (!M5Cardputer.Keyboard.keyList().empty()) quietSince = millis();
+        else if (millis() - quietSince >= quietMs) return;
+        delay(10);
+    }
+}
+
+// Shows a message and waits: Enter = yes, Fn+` = no. The Enter that opened
+// it must be released first, so the prompt cannot answer itself.
 bool askYesNo(const String& title, const String& body)
 {
     ui::message(title, body, 0xCC3333);
+    waitKeysReleased();
+    delay(250);  // keep the prompt readable before taking an answer
     auto down = initialDown();
     while (true) {
         KeyEvent ev;
